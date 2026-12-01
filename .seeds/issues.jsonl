@@ -1,4 +1,4 @@
 {"id":"nib-912c7a","title":"status verb in place of the placeholder hello: tablet, display, post access, report count","status":"open","type":"task","priority":2,"createdAt":"2026-12-01T22:15:55.079Z","updatedAt":"2026-12-01T22:15:55.079Z"}
 {"id":"nib-a6923e","title":"tablet keys and dial: vendor init on interface 2, bindings in a config file","status":"open","type":"feature","priority":2,"createdAt":"2026-12-01T22:15:55.108Z","updatedAt":"2026-12-01T22:15:55.108Z"}
-{"id":"nib-c3e6a7","title":"launchd agent so nibd starts at login; needs its own Accessibility grant","status":"open","type":"feature","priority":2,"createdAt":"2026-12-01T22:15:55.135Z","updatedAt":"2026-12-01T22:15:55.135Z"}
+{"id":"nib-c3e6a7","title":"launchd agent so nibd starts at login; needs its own Accessibility grant","status":"closed","type":"feature","priority":2,"createdAt":"2026-12-01T22:15:55.135Z","updatedAt":"2026-12-01T22:24:42.394Z","closedAt":"2026-12-01T22:24:42.394Z"}
 {"id":"nib-f28f22","title":"config file: pen button bindings and a pressure curve","status":"open","type":"feature","priority":3,"createdAt":"2026-12-01T22:15:55.163Z","updatedAt":"2026-12-01T22:15:55.163Z"}
