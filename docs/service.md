@@ -114,10 +114,55 @@ The protocol adds:
 5. Add the verb to the table above, then expose it from each client that
    needs it.
 
-## Running it as a system service
+## Running it at login
 
-The template ships no launchd or systemd unit. To add one, run
-`nibd --socket <PATH>` as the user who owns the data, restart it on
-failure, and stop it with SIGTERM. The daemon does not fork and does not
-write a pid file, so use the service manager's simple (foreground) type. Do
-not use socket activation: the daemon creates and locks its own socket.
+`nibd` does not fork and writes no pid file, so a launchd agent runs it as
+it is. Install the binaries where their path stays the same across updates
+(macOS ties a permission to the program's path):
+
+```bash
+cargo install --locked --git https://github.com/jayminwest/nib --root ~/.local nibd nib
+```
+
+Save this as `~/Library/LaunchAgents/io.github.jayminwest.nibd.plist`, with
+your own home directory in the three paths:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.jayminwest.nibd</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/me/.local/bin/nibd</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/me/Library/Logs/nibd.log</string>
+</dict>
+</plist>
+```
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.jayminwest.nibd.plist
+```
+
+- The first start asks for Accessibility (to post pointer events) and, if
+  the system keeps the tablet from it, Input Monitoring. Allow `nibd` in
+  System Settings > Privacy & Security. Until then it leaves the tablet
+  alone and says why in the log. It starts driving by itself once allowed.
+- A new build of `nibd` at the same path may need the permission given
+  again: remove `nibd` from the list and add it back.
+- launchd restarts it after a crash. A stop by SIGTERM
+  (`launchctl bootout gui/$(id -u)/io.github.jayminwest.nibd`) stays stopped.
+- Do not use socket activation: the daemon creates and locks its own socket.

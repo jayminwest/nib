@@ -2,7 +2,10 @@
 //! displays and the pointer events through CoreGraphics. This file alone
 //! touches either (`budgets/layer-rules.json`, `ffi-in-platform`). It holds no
 //! decisions, and no test runs it: check it by hand with the tablet.
-#![expect(unsafe_code, reason = "declares one CoreGraphics function the bindings lack")]
+#![expect(
+    unsafe_code,
+    reason = "declares the system's permission functions, which the bindings lack"
+)]
 
 use std::io::Write;
 use std::time::{Duration, Instant};
@@ -32,18 +35,31 @@ const DEVICE: i64 = 1;
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     safe fn CGPreflightPostEventAccess() -> bool;
+    /// Asks the user, once per program, and lists the program under Accessibility.
+    safe fn CGRequestPostEventAccess() -> bool;
 }
+
+#[link(name = "IOKit", kind = "framework")]
+unsafe extern "C" {
+    /// Asks the user, once per program, and lists the program under Input Monitoring.
+    safe fn IOHIDRequestAccess(request: u32) -> bool;
+}
+
+/// `kIOHIDRequestTypeListenEvent`: leave to read input devices.
+const LISTEN: u32 = 1;
 
 /// This machine.
 pub struct Mac {
     hid: Option<HidApi>,
     started: Instant,
-    told: bool,
+    /// Each complaint is made once, on stderr: the daemon's log.
+    told_post: bool,
+    told_open: bool,
 }
 
 impl Mac {
     pub fn new() -> Self {
-        Self { hid: None, started: Instant::now(), told: false }
+        Self { hid: None, started: Instant::now(), told_post: false, told_open: false }
     }
 }
 
@@ -76,7 +92,16 @@ impl Host for Mac {
         let pen = hid.device_list().find(|d| {
             (d.vendor_id(), d.product_id()) == tablet.usb && d.usage_page() == tablet.pen_usage_page
         })?;
-        pen.open_device(hid).ok().map(MacPen)
+        let opened = pen.open_device(hid).ok().map(MacPen);
+        if opened.is_none() && !std::mem::replace(&mut self.told_open, true) {
+            // The tablet is there and will not open: the system keeps it, or another driver has it.
+            IOHIDRequestAccess(LISTEN);
+            tell(
+                "nibd cannot take the tablet's pen",
+                "allow nibd in System Settings > Privacy & Security > Input Monitoring, and quit any other tablet driver; it starts by itself then",
+            );
+        }
+        opened
     }
 
     fn display(&self, tablet: &Tablet) -> Option<Rect> {
@@ -112,16 +137,21 @@ impl Host for Mac {
     }
 
     fn idle(&mut self, why: Idle) {
-        if why == Idle::NoAccess && !self.told {
-            self.told = true;
-            // The daemon's stderr is its log. If it is closed there is no one to tell.
-            let _ = writeln!(
-                std::io::stderr(),
-                "✗ nibd may not post pointer events, so it leaves the tablet alone\n  allow it in System Settings > Privacy & Security > Accessibility; it starts by itself then"
+        if why == Idle::NoAccess && !std::mem::replace(&mut self.told_post, true) {
+            CGRequestPostEventAccess();
+            tell(
+                "nibd may not post pointer events, so it leaves the tablet alone",
+                "allow nibd in System Settings > Privacy & Security > Accessibility; it starts by itself then",
             );
         }
         std::thread::sleep(RETRY);
     }
+}
+
+/// One complaint on stderr, in the shape of every other error. If stderr is
+/// closed there is no one to tell.
+fn tell(message: &str, hint: &str) {
+    let _ = writeln!(std::io::stderr(), "✗ {message}\n  {hint}");
 }
 
 fn proximity(source: CGEventSource, enter: bool, eraser: bool) -> Option<CGEvent> {

@@ -23,7 +23,7 @@ cargo install --locked --git https://github.com/jayminwest/nib nibd nib
 nibd
 ```
 
-`nibd` runs until it is stopped, across unplugs and replugs. The program that starts it (your terminal) needs leave to post pointer events: System Settings > Privacy & Security > Accessibility. Without it `nibd` says so and leaves the tablet alone. The control socket's protocol is in [docs/service.md](docs/service.md).
+`nibd` runs until it is stopped, across unplugs and replugs. The program that starts it (your terminal) needs leave to post pointer events: System Settings > Privacy & Security > Accessibility. `nibd` asks for it; without it `nibd` says so and leaves the tablet alone. To start it at login, see "Running it at login" in [docs/service.md](docs/service.md), which also holds the control socket's protocol.
 
 ## Development
 
