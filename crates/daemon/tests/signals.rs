@@ -12,6 +12,7 @@ fn sigterm_stops_the_daemon_cleanly() {
     let daemon = Command::new(env!("CARGO_BIN_EXE_nibd"))
         .arg("--socket")
         .arg(&socket)
+        .arg("--no-tablet")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

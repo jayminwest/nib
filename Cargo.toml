@@ -7,12 +7,14 @@ version = "0.0.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
-description = "A user-space macOS driver for XPPen pen displays that always maps the pen to the tablet's own screen, for people who move one tablet between machines."
+description = "A user-space driver for XPPen drawing tablets on macOS, in place of the vendor software."
 [workspace.dependencies]
 nib-core = { path = "crates/core", version = "0.0.0" }
 nib-control = { path = "crates/control", version = "0.0.0" }
 nibd = { path = "crates/daemon", version = "0.0.0" }
 anyhow = "1"
+core-graphics = "0.25"
+hidapi = "2.6"
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

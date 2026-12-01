@@ -1,15 +1,21 @@
 # Service contract
 
-`nibd` serves the core over a local control socket. Programs, scripts
+`nibd` drives the tablet and serves the core over a local control socket. Programs, scripts
 and agents rely on this contract. Breaking it is a breaking change.
 
 ## The daemon
 
 ```
-nibd [--socket <PATH>]
+nibd [--socket <PATH>] [--no-tablet]
 ```
 
-- It says nothing on success and runs until SIGTERM or SIGINT.
+- It drives the tablet whenever one is plugged in. `--no-tablet` serves the
+  socket only and leaves the tablet alone: tests use it.
+- While the system does not let it post pointer events (Accessibility), it
+  says so once on stderr, leaves the tablet alone and starts by itself when
+  allowed.
+
+- Otherwise it says nothing and runs until SIGTERM or SIGINT.
 - **One instance per socket path.** The daemon holds a lock on
   `<socket>.lock` for its whole life. A second daemon on the same path exits
   4 with `✗ socket <path> is in use by another nibd` and a hint. A

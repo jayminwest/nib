@@ -13,6 +13,8 @@ path = "src/main.rs"
 nib-core.workspace = true
 nib-control.workspace = true
 clap.workspace = true
+core-graphics.workspace = true
+hidapi.workspace = true
 signal-hook.workspace = true
 thiserror.workspace = true
 

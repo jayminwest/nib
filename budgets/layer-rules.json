@@ -42,6 +42,23 @@
 			"forbid": [
 				"nib_core"
 			]
+		},
+		{
+			"name": "ffi-in-platform",
+			"why": "the tablet and the pointer are reached in one file, so the rest of the daemon runs in tests without hardware",
+			"paths": [
+				"crates/daemon",
+				"crates/cli",
+				"crates/control"
+			],
+			"except": [
+				"crates/daemon/src/platform.rs"
+			],
+			"forbid": [
+				"unsafe",
+				"hidapi",
+				"core_graphics*"
+			]
 		}
 	],
 	"allow": []

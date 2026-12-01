@@ -31,7 +31,7 @@ const STYLES: Styles = Styles::styled()
 #[derive(Parser)]
 #[command(
     name = "nib",
-    about = "A user-space macOS driver for XPPen pen displays that always maps the pen to the tablet's own screen, for people who move one tablet between machines.",
+    about = "A user-space driver for XPPen drawing tablets on macOS, in place of the vendor software.",
     version,
     disable_version_flag = true,
     disable_help_subcommand = true,

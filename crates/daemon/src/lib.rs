@@ -1,11 +1,13 @@
-//! The `nib` daemon. It owns the IO that the core leaves out (the socket,
-//! signals, startup) and serves the core over a local control socket
-//! (docs/service.md). It holds no domain logic: each verb is one call into
+//! The `nib` daemon. It owns the IO that the core leaves out (the tablet, the
+//! pointer, the socket, signals, startup): it drives the tablet and serves the
+//! core over a local control socket (docs/service.md). It holds no domain logic: each verb is one call into
 //! the core.
 //!
 //! [`run`] is the whole program: argv in, exit code out. [`Server`] is the
 //! socket alone, for tests and for other hosts of the same protocol.
 
+mod driver;
+mod platform;
 mod server;
 #[cfg(test)]
 mod tests;
@@ -13,6 +15,8 @@ mod tests;
 use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use clap::Parser;
 use clap::error::ErrorKind;
@@ -39,13 +43,16 @@ mod exit {
 #[derive(Parser)]
 #[command(
     name = "nibd",
-    about = "The nib daemon: serves the core over a local control socket.",
+    about = "The nib daemon: drives the tablet and serves a local control socket.",
     version,
     disable_version_flag = true
 )]
 struct Args {
     #[arg(long, value_name = "PATH", help = SOCKET_HELP)]
     socket: Option<PathBuf>,
+    /// Serve the socket only and leave the tablet alone: for tests
+    #[arg(long)]
+    no_tablet: bool,
     /// Print the version
     #[arg(short = 'v', long)]
     version: bool,
@@ -75,10 +82,12 @@ fn report(
             writeln!(out, "{}", env!("CARGO_PKG_VERSION"))?;
             return Ok(exit::OK);
         }
-        Ok(args) => match serve(&args.socket.unwrap_or_else(control::default_socket)) {
-            Ok(()) => return Ok(exit::OK),
-            Err(failure) => failure,
-        },
+        Ok(args) => {
+            match serve(&args.socket.unwrap_or_else(control::default_socket), !args.no_tablet) {
+                Ok(()) => return Ok(exit::OK),
+                Err(failure) => failure,
+            }
+        }
         Err(e) if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) => {
             write!(out, "{}", e.render())?;
             return Ok(exit::OK);
@@ -97,7 +106,7 @@ fn report(
     Ok(code)
 }
 
-fn serve(socket: &Path) -> Result<(), Failure> {
+fn serve(socket: &Path, tablet: bool) -> Result<(), Failure> {
     let internal = |e: io::Error| (exit::ERROR, e.to_string(), None);
     let server = Server::bind(socket).map_err(|e| {
         let code = if e.code() == "conflict" { exit::CONFLICT } else { exit::ERROR };
@@ -110,5 +119,18 @@ fn serve(socket: &Path) -> Result<(), Failure> {
             stopper.stop();
         }
     });
-    server.serve().map_err(internal)
+    let stop = Arc::new(AtomicBool::new(false));
+    let driver = tablet.then(|| {
+        let stop = Arc::clone(&stop);
+        std::thread::spawn(move || {
+            driver::drive(&mut platform::Mac::new(), &nib_core::ARTIST_13_3_PRO_V2, &stop);
+        })
+    });
+    let outcome = server.serve().map_err(internal);
+    stop.store(true, Ordering::Relaxed);
+    if let Some(driver) = driver {
+        // The driver releases the pen on its way out. If it panicked there is nothing to release.
+        let _ = driver.join();
+    }
+    outcome
 }

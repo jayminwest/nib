@@ -1,6 +1,7 @@
 //! check:coverage: runs the workspace tests under `cargo llvm-cov` and holds
 //! line coverage at or above the floors in `budgets/coverage-budgets.json`.
-//! xtask itself is tested but not measured.
+//! xtask itself is tested but not measured. The daemon's `platform.rs` is not
+//! measured either: it is the FFI edge, which only real hardware runs.
 
 use std::path::Path;
 
@@ -26,7 +27,7 @@ pub fn check(root: &Path) -> Result<String, Vec<String>> {
             "--workspace",
             "--locked",
             "--ignore-filename-regex",
-            "xtask/",
+            "xtask/|crates/daemon/src/platform\\.rs",
             "--json",
             "--summary-only",
             "--output-path",

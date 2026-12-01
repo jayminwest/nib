@@ -1,24 +1,27 @@
 # nib
 
-The vendor driver forgets which display the tablet is, so the pen moves the cursor on another monitor after each replug or change of machine. The tablet's own panel has a fixed identity in its EDID, so `nib` finds that display each time and maps the pen to it: there is no display setting to lose. It is a small daemon with a text config and no GUI.
+A user-space driver for XPPen drawing tablets on macOS, in place of the vendor software.
 
 ## Why
 
-A user-space macOS driver for XPPen pen displays that always maps the pen to the tablet's own screen, for people who move one tablet between machines.
+The vendor software forgets which display the tablet is, so the pen moves the cursor on another monitor after a replug or a change of machine. The tablet's own panel names itself in its EDID, the same on every machine, so `nib` looks that display up each time the pen comes near: there is no display setting to lose. It is one small daemon with no GUI, and apps get real tablet events (pressure, tilt, the eraser end).
+
+## Supported
+
+- XPPen Artist 13.3 Pro V2: the pen (pressure, tilt, eraser end, both barrel buttons). The lower barrel button is a right click and the upper one a middle click.
+- The tablet's keys and dial still send the tablet's built-in shortcuts.
 
 ## Quickstart
 
+Quit the vendor software first: two drivers on one pen fight.
+
 ```bash
+cargo install --locked --path crates/daemon
 cargo install --locked --path crates/cli
-nib --help
+nibd
 ```
 
-Start the daemon, then use the CLI. The protocol is in [docs/service.md](docs/service.md).
-
-```bash
-cargo run --release --bin nibd &
-cargo run --release --bin nib -- hello ada
-```
+`nibd` runs until it is stopped, across unplugs and replugs. The program that starts it (your terminal) needs leave to post pointer events: System Settings > Privacy & Security > Accessibility. Without it `nibd` says so and leaves the tablet alone. The control socket's protocol is in [docs/service.md](docs/service.md).
 
 ## Development
 

@@ -1,6 +1,6 @@
 # nib
 
-A user-space macOS driver for XPPen pen displays that always maps the pen to the tablet's own screen, for people who move one tablet between machines.
+A user-space driver for XPPen drawing tablets on macOS, in place of the vendor software.
 
 ## Principles
 
@@ -17,7 +17,7 @@ Read `docs/PHILOSOPHY.md` before you change any design. In short:
 - `crates/core/`: the core library (`nib-core`). It has no terminal or process IO and no front-end dependencies.
 - `crates/cli/`: the CLI (`nib` binary). This is a thin layer over the daemon's control socket: it does not link the core. The output contract is in `docs/cli.md`.
 - `crates/control/`: the control protocol (`nib-control`): the requests, the replies, the wire format and the socket client. The contract is in `docs/service.md`.
-- `crates/daemon/`: the daemon (`nibd` binary). It owns the socket, the signals and startup, and serves the core. It holds no domain logic.
+- `crates/daemon/`: the daemon (`nibd` binary). It owns the tablet, the pointer, the socket, the signals and startup: it drives the tablet and serves the core. It holds no domain logic. `crates/daemon/src/driver.rs` is the driver loop over a `Host` trait; `crates/daemon/src/platform.rs` is the Mac behind it and the only file that may hold `unsafe`, hidapi or CoreGraphics code. No test runs that file and coverage does not measure it.
 - `xtask/`: the quality gates (`cargo xtask check-all`). The budgets and the layer rules (`budgets/layer-rules.json`) are in `budgets/`.
 - `ARCHITECTURE.md`: the layers, the boundaries and how to add things. Update it in the same commit as any change to a contract.
 
@@ -40,6 +40,8 @@ cargo test --workspace
 - A layer boundary is a rule in `budgets/layer-rules.json`. Add the rule in the same commit as the boundary.
 - A new verb changes four places, in this order: the core, `crates/control`, the daemon's `answer`, then each client. See "Adding a verb" in `docs/service.md`.
 - Keep production files within 450 SLOC (non-blank, non-comment code lines outside `#[cfg(test)]`; hard cap 750) and test files within 1000 lines, and functions within 80 lines / cognitive complexity 15. Budgets live in `budgets/` and only tighten; agents never add entries to `budgets/file-size-budgets.json` without operator review—extract a cohesive domain module instead of a shallow `helpers`/`utils` split.
+- A daemon you start in a test takes `--no-tablet` and its own `--socket`: without the flag it takes the pen of the tablet that is plugged in.
+- Check `crates/daemon/src/platform.rs` by hand with the tablet: run `nibd`, then hover, draw, flip to the eraser, click both barrel buttons, unplug and replug.
 - Every TODO/FIXME/HACK/XXX cites a tracker id (`nib-xxxx`), an issue (`#N`) or a URL on the same line.
 - Commits use conventional messages: `type(scope): summary (nib-xxxx)`.
 - CHANGELOG entries go under `## [Unreleased]`, written for users.

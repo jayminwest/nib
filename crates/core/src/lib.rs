@@ -1,12 +1,22 @@
-//! A user-space macOS driver for `XPPen` pen displays that always maps the pen to the tablet's own screen, for people who move one tablet between machines.
+//! A user-space driver for `XPPen` drawing tablets on macOS, in place of the vendor software.
 //!
 //! The core holds the domain logic. It does no terminal or process IO and knows
 //! nothing about its front ends, so every consumer gets the same behavior and
 //! the same errors.
+//!
+//! The driver is three steps, each a module: bytes from the tablet become a
+//! [`PenReport`]; a [`Pen`] turns reports into pointer [`Event`]s placed on
+//! the tablet's own display; the daemon posts those to the system.
 
 mod error;
+mod pen;
+mod report;
+mod tablet;
 
 pub use error::{Error, Result};
+pub use pen::{Button, Event, Pen, Phase, Rect, Stroke};
+pub use report::PenReport;
+pub use tablet::{ARTIST_13_3_PRO_V2, Tablet};
 
 /// Placeholder capability: replace it with the first real one.
 ///

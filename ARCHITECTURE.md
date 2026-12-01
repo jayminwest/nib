@@ -6,12 +6,15 @@ Read this before you change a contract. Update it in the same commit.
 
 ```
 crates/core   nib-core: domain logic, typed errors. No terminal, process or front-end deps.
+              report (the tablet's bytes) -> pen (pointer events on the tablet's display).
 crates/cli    nib: argv -> control-socket requests -> output contract (docs/cli.md).
               Does not link the core.
 crates/control  nib-control: the control protocol (docs/service.md): requests, replies,
               the wire format and the socket client. Does not link the core.
-crates/daemon nibd: owns the IO the core leaves out (socket, signals, startup) and serves
-              the core. A thin main over its library. No domain logic.
+crates/daemon nibd: owns the IO the core leaves out (tablet, pointer, socket, signals,
+              startup): drives the tablet and serves the core. No domain logic.
+              driver.rs is the loop, over a Host trait; platform.rs is the Mac behind it
+              (hidapi, CoreGraphics) and the only file with FFI.
 xtask         quality gates. Not shipped.
 ```
 
@@ -22,6 +25,15 @@ argv ─ crates/cli ─┐
                      ├─ control::Client ─ socket ─ crates/daemon ─ core
 other programs ──────┘        (one JSON line each way)
 ```
+
+The pen travels its own path, inside the daemon:
+
+```
+tablet ─ platform (hidapi, exclusive) ─ driver ─ core::PenReport ─ core::Pen ─ platform (CGEvent) ─ apps
+                                          └─ platform: where is the tablet's display now? (by EDID)
+```
+
+The display is looked up each time the pen comes near and is never stored.
 
 Only the daemon links the core, so each capability has one implementation
 and one path to it. No binary crate depends on another. The clients' tests
@@ -42,6 +54,8 @@ Each boundary has something that fails when it is broken:
 | The core does no process, terminal or network IO and no FFI | `check:layers` rule `core-is-pure` |
 | The protocol crate does not link the core | `check:layers` rule `control-is-transport-only` |
 | The CLI reaches the core only through the socket | `check:layers` rule `cli-uses-the-socket` |
+| Only `crates/daemon/src/platform.rs` touches hidapi, CoreGraphics or `unsafe` | `check:layers` rule `ffi-in-platform` |
+| The driver follows unplugs, a dark display and a missing permission | `crates/daemon/src/driver/tests.rs`, on a scripted host |
 | The wire format (docs/service.md) | the tests of `crates/control/src/wire.rs` |
 | One daemon per socket; a stop loses no reply | `crates/daemon/src/tests.rs`, through a real socket |
 | SIGTERM ends the daemon cleanly | `crates/daemon/tests/signals.rs`, against the real binary |
