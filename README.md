@@ -2,6 +2,9 @@
 
 A user-space driver for XPPen drawing tablets on macOS, in place of the vendor software.
 
+[![CI](https://github.com/jayminwest/nib/actions/workflows/ci.yml/badge.svg)](https://github.com/jayminwest/nib/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 ## Why
 
 The vendor software forgets which display the tablet is, so the pen moves the cursor on another monitor after a replug or a change of machine. The tablet's own panel names itself in its EDID, the same on every machine, so `nib` looks that display up each time the pen comes near: there is no display setting to lose. It is one small daemon with no GUI, and apps get real tablet events (pressure, tilt, the eraser end).
@@ -16,8 +19,7 @@ The vendor software forgets which display the tablet is, so the pen moves the cu
 Quit the vendor software first: two drivers on one pen fight.
 
 ```bash
-cargo install --locked --path crates/daemon
-cargo install --locked --path crates/cli
+cargo install --locked --git https://github.com/jayminwest/nib nibd nib
 nibd
 ```
 

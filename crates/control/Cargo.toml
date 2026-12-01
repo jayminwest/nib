@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "The control protocol and socket client of nibd."
+repository.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true

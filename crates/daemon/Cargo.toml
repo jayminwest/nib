@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "The nib daemon: serves the core over a local control socket."
+repository.workspace = true
 [[bin]]
 name = "nibd"
 path = "src/main.rs"

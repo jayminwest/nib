@@ -8,6 +8,7 @@ edition = "2024"
 rust-version = "1.99"
 license = "MIT"
 description = "A user-space driver for XPPen drawing tablets on macOS, in place of the vendor software."
+repository = "https://github.com/jayminwest/nib"
 [workspace.dependencies]
 nib-core = { path = "crates/core", version = "0.0.0" }
 nib-control = { path = "crates/control", version = "0.0.0" }
