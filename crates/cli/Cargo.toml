@@ -1,0 +1,22 @@
+[package]
+name = "nib"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description.workspace = true
+[[bin]]
+name = "nib"
+path = "src/main.rs"
+
+[dependencies]
+nib-control.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Tests run the CLI against a real daemon on a real socket.
+nibd.workspace = true
+[lints]
+workspace = true

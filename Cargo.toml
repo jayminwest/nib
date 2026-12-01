@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "A user-space macOS driver for XPPen pen displays that always maps the pen to the tablet's own screen, for people who move one tablet between machines."
+[workspace.dependencies]
+nib-core = { path = "crates/core", version = "0.0.0" }
+nib-control = { path = "crates/control", version = "0.0.0" }
+nibd = { path = "crates/daemon", version = "0.0.0" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+signal-hook = "0.4"
+thiserror = "2"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Restriction lints on top of pedantic. Make exceptions with
+# #[expect(lint, reason = "...")], never a bare allow.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+undocumented_unsafe_blocks = "warn"
+allow_attributes_without_reason = "warn"
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+
+[profile.release]
+strip = true
+lto = "fat"
+codegen-units = 1

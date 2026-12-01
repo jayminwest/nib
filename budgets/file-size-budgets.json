@@ -1,0 +1,7 @@
+{
+  "$comment": "check:size. Production .rs files count non-blank, non-comment code lines outside inline #[cfg(test)] blocks (SLOC) against `limit`, with an absolute ceiling of `hard_cap`. Test files (**/tests/**, *_tests.rs, tests.rs) count raw lines against `test_limit`. Files over their default need a `{ \"limit\": N, \"reason\": \"...\" }` entry in `budgets` (human-reviewed only; agents never add entries). Lower an entry when its file shrinks; delete it once within the default. Stale entries fail.",
+  "limit": 450,
+  "hard_cap": 750,
+  "test_limit": 1000,
+  "budgets": {}
+}

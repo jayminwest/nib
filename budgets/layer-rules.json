@@ -1,0 +1,48 @@
+{
+	"$comment": "check:layers. A rule forbids tokens in the .rs files under `paths` (minus `except`); all paths are under crates/. A token matches as a whole word, and a trailing * matches any word that starts with it. Comment lines do not count. An `allow` entry exempts one file from one rule: {rule, path, why}. A rule that scans no file fails. An allow entry that matches no violation fails.",
+	"rules": [
+		{
+			"name": "core-is-pure",
+			"why": "the core is plain logic that every front end and every test can run: no process, terminal, network or FFI",
+			"paths": [
+				"crates/core"
+			],
+			"except": [],
+			"forbid": [
+				"unsafe",
+				"extern \"C\"",
+				"objc2*",
+				"std::process",
+				"std::env",
+				"std::net",
+				"std::os",
+				"std::io::stdin",
+				"std::io::stdout",
+				"std::io::stderr"
+			]
+		},
+		{
+			"name": "control-is-transport-only",
+			"why": "the protocol crate carries requests and replies; a client links it without linking the core",
+			"paths": [
+				"crates/control"
+			],
+			"except": [],
+			"forbid": [
+				"nib_core"
+			]
+		},
+		{
+			"name": "cli-uses-the-socket",
+			"why": "with a daemon, the CLI reaches the core only through the control socket, so each capability has one path",
+			"paths": [
+				"crates/cli"
+			],
+			"except": [],
+			"forbid": [
+				"nib_core"
+			]
+		}
+	],
+	"allow": []
+}

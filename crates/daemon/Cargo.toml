@@ -1,0 +1,20 @@
+[package]
+name = "nibd"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The nib daemon: serves the core over a local control socket."
+[[bin]]
+name = "nibd"
+path = "src/main.rs"
+
+[dependencies]
+nib-core.workspace = true
+nib-control.workspace = true
+clap.workspace = true
+signal-hook.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
